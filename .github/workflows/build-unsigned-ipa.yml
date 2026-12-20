@@ -14,6 +14,9 @@ on:
       - "generate_sounds.py"
       - ".github/workflows/build-unsigned-ipa.yml"
 
+permissions:
+  contents: write   # 发布 Release 附件需要写权限
+
 jobs:
   build:
     runs-on: macos-latest   # 自带最新 Xcode（满足 Xcode 26+ / iOS 26 SDK 要求）
@@ -59,3 +62,17 @@ jobs:
           name: MeditationBell-unsigned-ipa
           path: MeditationBell-unsigned.ipa
           retention-days: 30
+
+      - name: Publish IPA to GitHub Release (public direct download)
+        # artifact 下载要登录 GitHub 还套一层 zip，手机上不方便；
+        # 公开仓库的 Release 附件可免登录直链下载：
+        # https://github.com/<owner>/<repo>/releases/download/latest/MeditationBell-unsigned.ipa
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || \
+            gh release create latest \
+              --title "MeditationBell latest build" \
+              --notes "Unsigned IPA for free sideload testing (SideStore/AltStore). Auto-updated by CI build #${{ github.run_number }}."
+          gh release upload latest MeditationBell-unsigned.ipa --clobber
+          echo "Direct download: https://github.com/${{ github.repository }}/releases/download/latest/MeditationBell-unsigned.ipa"
